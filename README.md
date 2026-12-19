@@ -72,4 +72,4 @@ The sheet needs a Date header and at least one supported field. Use one row per 
 
 Run `python -m unittest -v tests` for offline fixtures, request mocks and Streamlit interaction tests. Add data sources by subclassing LogSource and implementing read. The shared load method applies identical normalization to each source.
 
-The existing restricted Community Cloud deployment uses a small launcher at Python/personal_plan_report/app.py to retain the original URL and secrets. Its adjacent requirements file pins this package to a Git commit. After testing a release, update that pin and verify the private app. A push here alone does not update that deployment.
+Streamlit Community Cloud runs app.py directly from main in personal-performance-dashboard. Test changes before merging. Keep access restricted and store the database credentials only in Streamlit secrets. An existing Turso database needs no repeat import. After deployment, verify the date range and backup controls.
