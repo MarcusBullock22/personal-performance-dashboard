@@ -101,7 +101,10 @@ class DailyMetrics(unittest.TestCase):
 
     @patch(
         "planner.source.setting",
-        side_effect=lambda key: "0" if key.endswith("GID") else "example",
+        side_effect=lambda key: {
+            "GOOGLE_SHEET_ID": "example",
+            "GOOGLE_SHEET_GID": "0",
+        }.get(key, ""),
     )
     @patch("planner.source.cached", return_value=Example().load())
     def test_sheet_mode(self, cache, setting):

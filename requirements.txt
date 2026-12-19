@@ -3,3 +3,5 @@ pandas>=2.2,<3
 plotly>=6,<7
 requests>=2.32,<3
 python-dotenv>=1,<2
+turso-serverless==0.1.0
+openpyxl>=3.1,<4
