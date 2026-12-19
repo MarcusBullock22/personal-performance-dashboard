@@ -1,7 +1,5 @@
-streamlit
-pandas
-plotly
-numpy
-scikit-learn
-python-dotenv
-openpyxl
+streamlit>=1.52,<2
+pandas>=2.2,<3
+plotly>=6,<7
+requests>=2.32,<3
+python-dotenv>=1,<2
