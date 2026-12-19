@@ -38,6 +38,15 @@ class Persistence(TestCase):
             import_once(self.conn, token, self.records)
         self.assertEqual(data, db.snapshot(self.conn))
 
+    def test_extra_edit(self):
+        record = prepare(self.raw.tail(1))
+        day = record["daily_logs"][0][0]
+        record["field_changes"] = [(day, "Notes", "Reviewed")]
+        db.replace_day(self.conn, "initial", day, record)
+        self.assertEqual(
+            db.snapshot(self.conn)["additional_fields"], [(day, "Notes", "Reviewed")]
+        )
+
     def test_lossy_import_rejected(self):
         for bad in (
             pd.concat([self.raw, self.raw]),

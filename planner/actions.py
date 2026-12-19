@@ -119,11 +119,7 @@ def checkin(data):
         for d, field, value in data.get("additional_fields", [])
         if d == day
     ]
-    if extra:
-        with st.expander("Original spreadsheet fields"):
-            st.dataframe(
-                pd.DataFrame(extra, columns=["Field", "Value"]), hide_index=True
-            )
+    fields = sorted({name for _, name, _ in data.get("additional_fields", [])})
     with st.form(f"day-{day}"):
         a, b = st.columns(2)
         weight = a.number_input("Weight (lb)", min_value=0.1, value=weight, step=0.1)
@@ -152,6 +148,19 @@ def checkin(data):
             "Milestones · one per line",
             value="\n".join(n for d, n in data["milestones"] if d == day),
         )
+        changes = []
+        if fields:
+            with st.expander("Additional fields"):
+                original = dict(extra)
+                for i, field in enumerate(fields):
+                    value = st.text_area(
+                        field,
+                        value=original.get(field, ""),
+                        key=f"detail-{day}-{i}",
+                        height=75,
+                    )
+                    if value != original.get(field, ""):
+                        changes.append((day, field, value))
         save = st.form_submit_button("Save day", type="primary", width="stretch")
     if save:
         record = {
@@ -166,8 +175,12 @@ def checkin(data):
                 (day, str(a), float(b), str(c))
                 for a, b, c in frame.fillna("").itertuples(index=False, name=None)
             ]
-        if all(v is None for v in (weight, calories, score, gaming)) and not any(
-            record[k] for k in ("workouts", "study_sessions", "milestones")
+        record["field_changes"] = changes
+        if (
+            not extra
+            and not changes
+            and all(v is None for v in (weight, calories, score, gaming))
+            and not any(record[k] for k in ("workouts", "study_sessions", "milestones"))
         ):
             st.warning("Add a measurement or session to save.")
             return

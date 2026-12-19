@@ -145,6 +145,17 @@ def replace_day(db, expected, day, record=None):
                 raise ValueError("Invalid duration")
             for table in ("daily_logs", "workouts", "study_sessions", "milestones"):
                 insert(db, table, record[table])
+            for _, field, value in record.get("field_changes", []):
+                if value.strip():
+                    db.execute(
+                        "INSERT OR REPLACE INTO additional_fields VALUES (?,?,?)",
+                        (day, field, value),
+                    )
+                else:
+                    db.execute(
+                        "DELETE FROM additional_fields WHERE day=? AND field=?",
+                        (day, field),
+                    )
 
 
 def preferences(db, expected, goals, burn, week_start):

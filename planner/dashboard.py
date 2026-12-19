@@ -1,9 +1,12 @@
 """Single entry point keeps navigation, filters and targets across views."""
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import streamlit as st
 
 from . import actions, source, store
-from .data import CAL, STUDY, WEIGHT, WORK
+from .data import CAL, NOTE, NUMBERS, STUDY, WEIGHT, WORK
 from .details import detail
 from .entry import entry
 from .overview import journal, overview
@@ -48,13 +51,22 @@ def main():
         log, editor = connect()
         if st.sidebar.button("Daily check-in", type="primary", width="stretch"):
             entry(log, editor)
-    if log.days.empty:
+    # Pre-filled calendar rows are preserved in exports but aren't check-ins.
+    logged = log.days[list(NUMBERS)].notna().any(axis=1) | log.days[NOTE].ne("")
+    if online:
+        logged |= log.days.index.strftime("%Y-%m-%d").isin(
+            {row[0] for row in data["additional_fields"]}
+        )
+    history = log.days.loc[logged]
+    if history.empty:
         st.info("No dated records yet. Add your first daily check-in and refresh.")
         return
-    earliest, latest = log.days.index.min().date(), log.days.index.max().date()
+    earliest, latest = history.index.min().date(), history.index.max().date()
+    today = datetime.now(ZoneInfo("America/New_York")).date()
+    end = min(latest, today) if earliest <= today else latest
     dates = st.sidebar.date_input(
         "Date range",
-        (earliest, latest),
+        (earliest, end),
         min_value=earliest,
         max_value=latest,
         format="YYYY-MM-DD",
@@ -70,7 +82,7 @@ def main():
                 WEIGHT: st.number_input("Goal weight (lb)", 1.0, value=190.0),
                 "burn": st.number_input("Workout kcal/min", 0.0, value=8.0, step=0.5),
             }
-    days = log.days.loc[str(dates[0]) : str(dates[1])]
+    days = history.loc[str(dates[0]) : str(dates[1])]
     if days.empty:
         st.info("No entries in this range. Try a wider date range.")
         return
