@@ -15,6 +15,7 @@ TABLES = {
     "workouts": "day activity minutes intensity",
     "study_sessions": "day subject hours certification",
     "milestones": "day note",
+    "additional_fields": "day field value",
     "goals": "name value",
     "settings": "name value",
 }
@@ -32,6 +33,9 @@ SCHEMA = (
     hours REAL NOT NULL CHECK(hours BETWEEN 0 AND 24), certification TEXT NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS milestones (
     day TEXT NOT NULL REFERENCES daily_logs(day), note TEXT NOT NULL CHECK(length(trim(note))>0))""",
+    """CREATE TABLE IF NOT EXISTS additional_fields (
+        day TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL,
+        PRIMARY KEY(day,field))""",
     """CREATE TABLE IF NOT EXISTS goals (name TEXT PRIMARY KEY, value REAL NOT NULL CHECK(value>0))""",
     """CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)""",
     *(
@@ -126,6 +130,9 @@ def replace_day(db, expected, day, record=None):
         claim(db, expected)
         for table in ("workouts", "study_sessions", "milestones", "daily_logs"):
             db.execute(f"DELETE FROM {table} WHERE day=?", (day,))
+        # Unmodeled historical fields survive edits and follow explicit day deletion.
+        if record is None:
+            db.execute("DELETE FROM additional_fields WHERE day=?", (day,))
         if record is not None:
             if len(record["daily_logs"]) != 1 or any(
                 r[0] != day for rows in record.values() for r in rows

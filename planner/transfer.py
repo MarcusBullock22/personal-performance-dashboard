@@ -14,8 +14,8 @@ def prepare(frame):
     frame.columns = frame.columns.str.strip()
     frame = frame.replace(r"^\s*$", None, regex=True).dropna(how="all")
     extra = set(frame) - {"Date", NOTE, *NUMBERS}
-    if any(frame[c].notna().any() for c in extra):
-        raise ValueError("Map extra columns before importing.")
+    if not frame.columns.is_unique:
+        raise ValueError("Ambiguous column names.")
     log = normalize(frame)
     if log.skipped or log.duplicates or log.days.empty:
         raise ValueError("Resolve duplicate or invalid dates before importing.")
@@ -44,6 +44,13 @@ def prepare(frame):
                 records[table].append((day, "", float(row[key]), ""))
         if row[NOTE]:
             records["milestones"].append((day, row[NOTE]))
+    dates = pd.to_datetime(frame["Date"], format="mixed", errors="raise")
+    records["additional_fields"] = [
+        (stamp.date().isoformat(), field, str(value))
+        for field in sorted(extra)
+        for stamp, value in zip(dates, frame[field], strict=True)
+        if pd.notna(value)
+    ]
     return records
 
 

@@ -114,6 +114,16 @@ def checkin(data):
     old = next((r for r in data["daily_logs"] if r[0] == day), None)
     _, weight, calories, score, gaming = old or (day, None, None, None, None)
     st.caption("Editing this date" if old else "New day · record only what you tracked")
+    extra = [
+        (field, value)
+        for d, field, value in data.get("additional_fields", [])
+        if d == day
+    ]
+    if extra:
+        with st.expander("Original spreadsheet fields"):
+            st.dataframe(
+                pd.DataFrame(extra, columns=["Field", "Value"]), hide_index=True
+            )
     with st.form(f"day-{day}"):
         a, b = st.columns(2)
         weight = a.number_input("Weight (lb)", min_value=0.1, value=weight, step=0.1)
@@ -208,12 +218,12 @@ def migrate(data):
             raw = (
                 GoogleSheet(sheet_id, gid).read()
                 if upload is None
-                else pd.read_csv(upload, keep_default_na=False)
+                else pd.read_csv(upload, keep_default_na=False, dtype=str)
             )
             st.session_state.pending_import = prepare(raw)
         except ValueError as exc:
             safe_messages = {
-                "Map extra columns before importing.",
+                "Ambiguous column names.",
                 "Resolve duplicate or invalid dates before importing.",
                 "Some numeric cells could not be read.",
             }
@@ -236,6 +246,13 @@ def migrate(data):
             f"{len(days)} dates · {days.index.min():%b %d, %Y} to {days.index.max():%b %d, %Y}"
         )
         st.dataframe(days, hide_index=False)
+        if records["additional_fields"]:
+            extra = pd.DataFrame(
+                records["additional_fields"], columns=["Date", "Field", "Value"]
+            )
+            st.caption(f"Additional cells preserved: {len(extra)}")
+            with st.expander("Additional spreadsheet fields"):
+                st.dataframe(extra, hide_index=True)
         st.caption(
             "This transfers the displayed personal entries, including health and journal data, to your Turso database."
         )

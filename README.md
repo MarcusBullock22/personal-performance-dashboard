@@ -6,7 +6,7 @@ Track weight, meals, training, study and milestones in one private Streamlit app
 
 1. Deploy app.py from the repository root. Restrict the app to the intended owner **before** adding settings. Everyone who can open a configured deployment can see, export, edit and delete its data. This is a single-user app.
 2. Use a dedicated empty Turso Cloud database with a database-scoped read/write token. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN as Streamlit secrets or local environment variables. Never put them in source, screenshots or support requests. Either setting activates database mode. A connection failure stops the app rather than writing elsewhere.
-3. On the original restricted deployment, retain both Sheets settings until import completes. Select **Review Google Sheet**. Alternatively upload the original sheet as CSV in a fresh private deployment. Review counts, dates and rows. Import before logging new entries. Blank rows are ignored. Duplicate dates, unreadable numbers, extra populated columns and invalid dates block migration. Fix a copy first and keep the original unchanged.
+3. On the original restricted deployment, retain both Sheets settings until import completes. Select **Review Google Sheet**. Alternatively upload the original sheet as CSV in a fresh private deployment. Review counts, dates and rows. Import before logging new entries. Blank rows are ignored. Duplicate dates, unreadable numbers, ambiguous headers and invalid dates block migration. Fix a copy first and keep the original unchanged.
 4. Select **Import and verify in Turso**. The app checks all normalized fields and records before commit and again afterward. A pre-commit failure rolls back the batch. After an interrupted save refresh before retrying. Never reimport over existing data. Compare dates, totals and notes against the original and download a backup. Retain the original spreadsheet offline. Once verified, remove the two Sheets settings. Regular database reads never request the spreadsheet.
 5. For a repository switch, verify the replacement app is restricted before configuring its database. Check the original date range, goals, exports and edit controls there before retiring the old deployment.
 
@@ -14,7 +14,7 @@ Track weight, meals, training, study and milestones in one private Streamlit app
 
 - **Daily check-in** defaults to Eastern time. Choose an existing date to edit it. Use the last row in each session table to add multiple workouts and study sessions. Save the day once. Removal requires a second confirmation.
 - **Personal targets** stores goals, workout energy estimate and week start. **Calendar** shows weekly and monthly summaries and target completion over the selected range.
-- **Data & backups** generates CSV files in a ZIP or one Excel workbook. Both include all six tables and no credentials. Protect these downloads. Formula-like strings are escaped for spreadsheet safety. These are data exports, not automatic disaster recovery.
+- **Data & backups** generates CSV files in a ZIP or one Excel workbook. Both include all seven tables, including additional spreadsheet fields retained as text and no credentials. Protect these downloads. Formula-like strings are escaped for spreadsheet safety. These are data exports, not automatic disaster recovery.
 - A five-minute session snapshot serves navigation, with explicit refresh and invalidation after changes. A revision check rejects concurrent edits. Writes use transactions and bound parameters. The original sheet remains untouched.
 
 ## Code map

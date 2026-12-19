@@ -41,12 +41,22 @@ class Persistence(TestCase):
     def test_lossy_import_rejected(self):
         for bad in (
             pd.concat([self.raw, self.raw]),
-            self.raw.assign(new_column=1),
             self.raw.assign(Date="invalid"),
             self.raw.assign(Calories="bad"),
         ):
             with self.assertRaises(ValueError):
                 prepare(bad)
+
+    def test_extra_fields_survive_edits(self):
+        raw = self.raw.tail(1).assign(custom="0042")
+        records = prepare(raw)
+        day = records["daily_logs"][0][0]
+        token = import_once(self.conn, "initial", records)
+        db.replace_day(self.conn, token, day, prepare(self.raw.tail(1)))
+        saved = db.snapshot(self.conn)
+        self.assertEqual(saved["additional_fields"], [(day, "custom", "0042")])
+        db.replace_day(self.conn, db.revision(saved), day)
+        self.assertEqual(db.snapshot(self.conn)["additional_fields"], [])
 
     def test_rollback(self):
         self.records["workouts"].append(("2026-01-01", "bad", -1, ""))
@@ -81,7 +91,7 @@ class Persistence(TestCase):
         data = db.snapshot(self.conn)
         self.assertEqual(dict(data["goals"]), db.DEFAULTS)
         archive = ZipFile(BytesIO(backup(data)))
-        self.assertEqual(len(archive.namelist()), 6)
+        self.assertEqual(len(archive.namelist()), len(db.TABLES))
         self.assertIn(b"'=1+1", archive.read("milestones.csv"))
         with pd.ExcelFile(BytesIO(backup(data, True))) as book:
             self.assertEqual(set(book.sheet_names), set(db.TABLES))

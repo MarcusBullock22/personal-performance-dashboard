@@ -105,7 +105,10 @@ class GoogleSheet(LogSource):
         if "html" in response.headers.get("Content-Type", "").lower():
             raise ValueError("Google returned a sign-in page.")
         return pd.read_csv(
-            BytesIO(response.content), encoding="utf-8-sig", keep_default_na=False
+            BytesIO(response.content),
+            encoding="utf-8-sig",
+            keep_default_na=False,
+            dtype=str,
         )
 
 
