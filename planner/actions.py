@@ -33,17 +33,39 @@ def read():
     saved = st.session_state.get("snapshot")
     if saved and time.monotonic() - saved[0] < 300:
         return saved[1]
+    stage = "configuration"
     try:
         with connection() as db:
+            stage = "schema"
             if not st.session_state.get("ready"):
                 store.initialize(db)
                 st.session_state.ready = True
+            stage = "snapshot"
             data = store.snapshot(db)
         st.session_state.snapshot = (time.monotonic(), data)
         return data
-    except (DatabaseError, ValueError, OSError, AssertionError, RequestException):
+    except (
+        DatabaseError,
+        ValueError,
+        OSError,
+        AssertionError,
+        RequestException,
+    ) as exc:
+        # Never forward a driver message. It may contain credentials or user data.
+        if not setting("TURSO_AUTH_TOKEN"):
+            detail = "Missing database token"
+        elif stage == "configuration":
+            detail = "Invalid database address"
+        elif any(code in str(exc) for code in ("HTTP status 401", "HTTP status 403")):
+            detail = "Database access denied"
+        elif "HTTP status 404" in str(exc):
+            detail = "Database endpoint unavailable"
+        elif "request to" in str(exc):
+            detail = "Database unreachable"
+        else:
+            detail = "Database operation failed"
         st.error(
-            "Could not open Daybook. Check the database URL, token and access. No fallback database was opened."
+            f"Could not open Daybook. {detail} ({stage}). Check the private app settings."
         )
         st.stop()
 
@@ -189,7 +211,21 @@ def migrate(data):
                 else pd.read_csv(upload, keep_default_na=False)
             )
             st.session_state.pending_import = prepare(raw)
-        except (DatabaseError, ValueError, OSError, AssertionError, RequestException):
+        except ValueError as exc:
+            safe_messages = {
+                "Map extra columns before importing.",
+                "Resolve duplicate or invalid dates before importing.",
+                "Some numeric cells could not be read.",
+            }
+            st.error(
+                "Import paused. "
+                + (
+                    str(exc)
+                    if str(exc) in safe_messages
+                    else "Check CSV access and headers."
+                )
+            )
+        except (DatabaseError, OSError, AssertionError, RequestException):
             st.error(
                 "Import paused. Check access, headers, dates, numbers and duplicate days. No rows were written."
             )
