@@ -121,7 +121,7 @@ class Persistence(TestCase):
             ) as remote,
         ):
             app = AppTest.from_file(
-                str(Path(__file__).with_name("app.py")), default_timeout=20
+                str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20
             ).run()
             for name in app.radio[0].options:
                 app.radio[0].set_value(name).run()

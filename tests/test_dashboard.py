@@ -88,7 +88,7 @@ class DailyMetrics(unittest.TestCase):
     @patch("planner.source.setting", return_value="")
     def test_views_and_entry(self, setting):
         app = AppTest.from_file(
-            str(Path(__file__).with_name("app.py")), default_timeout=20
+            str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20
         ).run()
         for view in app.radio[0].options:
             app.radio[0].set_value(view).run()
@@ -109,7 +109,7 @@ class DailyMetrics(unittest.TestCase):
     @patch("planner.source.cached", return_value=Example().load())
     def test_sheet_mode(self, cache, setting):
         app = AppTest.from_file(
-            str(Path(__file__).with_name("app.py")), default_timeout=20
+            str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20
         ).run()
         self.assertFalse(app.exception)
         self.assertFalse(app.error)

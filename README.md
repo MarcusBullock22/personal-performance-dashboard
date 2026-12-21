@@ -28,3 +28,7 @@ Database settings can come from Streamlit secrets or environment variables. The 
 - [Storage](planner/store.py) handles persistence. [Forms](planner/actions.py) group edits into a daily save and cache session data.
 - [Transfers](planner/transfer.py) validate imports and retain extra spreadsheet fields. CSV archives and Excel exports cover seven tables.
 - [Calendar summaries](planner/summary.py) use recorded values for averages. Missing observations remain distinct from zero. The seven-day mean uses calendar dates.
+
+## Code organization
+
+Streamlit starts at `app.py`. The [planner package](planner/) owns the interface, persistence and calculations. The [test suite](tests/) separates dashboard behavior from storage and transfer checks. Run it with `python -m unittest discover`. The browser tests pass with Streamlit 1.68.0. Streamlit 1.52.2 fails to replay segmented controls in two AppTest cases.
